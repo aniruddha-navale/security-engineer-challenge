@@ -1,0 +1,2 @@
+# Environments that never hold live cardholder data.
+non_prod: [dev, test, staging, sandbox]

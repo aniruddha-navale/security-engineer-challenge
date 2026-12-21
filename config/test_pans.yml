@@ -1,0 +1,17 @@
+# Published test card numbers from the card schemes and payment providers.
+# Never allowlisted: in prod they prove a code path logs card numbers;
+# outside prod they alert at Low as an early warning.
+# Quoted on purpose, so YAML keeps them as strings.
+test_pans:
+  - "4111111111111111"
+  - "4242424242424242"
+  - "4012888888881881"
+  - "5500005555555559"
+  - "5555555555554444"
+  - "5105105105105100"
+  - "2223003122003222"
+  - "378282246310005"
+  - "371449635398431"
+  - "6011111111111117"
+  - "3530111333300000"
+  - "30569309025904"

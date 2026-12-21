@@ -1,0 +1,6 @@
+2026-11-02T14:19:02Z INFO OrderController created order_id=204815537 total=2450 currency=EUR
+2026-11-02T14:19:04Z INFO VaultClient card stored first6=411111 last4=4242
+2026-11-02T14:19:06Z DEBUG ProfileService updated customer=51907 phone=+352621000123
+2026-11-02T14:19:08Z INFO ReconcileJob batch=3051 ref=9876543298765432 state=done
+2026-11-02T14:20:30Z DEBUG CheckoutParser request body card=4111111111111111 exp=08/29 cvc=123
+2026-11-02T14:20:31Z ERROR CardGateway refused pan=5500005555555559 code=over_limit

@@ -1,0 +1,21 @@
+# Who must approve a change. Team handles are placeholders.
+# Order matters: the last matching pattern wins.
+
+*                                   @example-org/detection-engineering
+
+# Shared library: changes affect every rule.
+/detectlib/                         @example-org/detection-engineering
+
+# Rule domains: the owning team co-reviews its rules.
+/rules/pci/                         @example-org/detection-engineering @example-org/payments
+# Allowlists: the team accepting the risk must approve.
+/rules/pci/**/suppressions.yml      @example-org/detection-engineering @example-org/payments @example-org/pci-lead
+
+# Config data.
+/config/card_schemes.yml            @example-org/payments
+/config/test_pans.yml               @example-org/payments
+/config/routing.yml                 @example-org/detection-engineering @example-org/security-oncall-leads
+/config/service_owners.yml          @example-org/platform
+
+# Pipeline: changes how detections reach prod.
+/.buildkite/                        @example-org/detection-engineering @example-org/platform

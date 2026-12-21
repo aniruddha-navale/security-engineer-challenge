@@ -1,0 +1,32 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "PCI-LOG-001: explain the sample log",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "rules.pci.pci_log_001",
+      "args": ["rules/pci/pci_log_001/tests/fixtures/app.log", "--explain"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "PCI-LOG-001: Slack alerts for the sample log",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "rules.pci.pci_log_001",
+      "args": ["rules/pci/pci_log_001/tests/fixtures/app.log", "--service", "checkout-svc", "--mode", "active", "--slack"],
+      "env": { "PAN_FINGERPRINT_KEY": "demo" },
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Check suppression expiry",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/tools/check_suppressions.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+# Detection pipeline: trunk-based, build once, promote the same bundle.
+#
+#   PR:    lint -> unit-test -> validate            (must be green to merge)
+#   main:  build -> staging + canary -> CR gate -> production (shadow first)
+#
+# `detectctl` stands in for the detection platform's CLI. Every deploy runs as
+# the pipeline's workload identity; nothing reaches prod from a laptop or console.
+
+steps:
+  - label: ":lint-roller: Lint and rule hygiene"
+    key: lint
+    commands:
+      - python -m pip install -q -r requirements-dev.txt
+      - ruff check .
+      - ruff format --check .
+      - python tools/check_suppressions.py   # validates every suppressions.yml, fails on expiry
+
+  - label: ":pytest: Unit tests (TP and FP fixtures)"
+    key: unit
+    commands:
+      - python -m pip install -q -r requirements-dev.txt
+      # Library tests, every rule's TP/FP fixtures, and repo hygiene (every rule folder
+      # has metadata, allowlist, runbook, tests, a CODEOWNER, and starts in shadow mode).
+      - pytest --junitxml=junit.xml
+    artifact_paths: junit.xml
+
+  - label: ":bar_chart: Validate against sample data"
+    key: validate
+    depends_on: [lint, unit]
+    agents:
+      queue: detections-backtest  # read-only access to the log sample, nothing else
+    commands:
+      - python -m pip install -q -r requirements-dev.txt
+      # Replay the fixture log and show every verdict in the build log.
+      - python -m rules.pci.pci_log_001 rules/pci/pci_log_001/tests/fixtures/app.log --explain
+      # Coverage computed from rule.yml files, attached to the build.
+      - python tools/catalog.py --attack-layer attack-layer.json
+      # Backtest this commit against main's rule on 7 days of production logs.
+      # Fails on any lost alert, or on more new alert groups per day than the budget.
+      # In a multi-rule repo this loops over the rules changed in the PR.
+      - detectctl backtest --rule PCI-LOG-001 --baseline origin/main --days 7 --max-new-groups-per-day 5
+    artifact_paths: attack-layer.json
+
+  # Everything below runs on main only, after PR review (CODEOWNERS) and green CI.
+  - label: ":package: Build the rule bundle once"
+    key: build
+    branches: main
+    depends_on: validate
+    commands:
+      - tar -czf "detections-${BUILDKITE_COMMIT}.tar.gz" detectlib rules config requirements.txt
+      - sha256sum "detections-${BUILDKITE_COMMIT}.tar.gz" > bundle.sha256
+      # Immutable, versioned store: every later stage and every rollback reuses this file.
+      - detectctl bundle push "detections-${BUILDKITE_COMMIT}.tar.gz"
+    artifact_paths:
+      - "detections-*.tar.gz"
+      - bundle.sha256
+
+  - label: ":test_tube: Staging deploy and end-to-end canary"
+    key: staging
+    branches: main
+    depends_on: build
+    concurrency: 1
+    concurrency_group: detections/staging
+    commands:
+      - buildkite-agent artifact download "detections-*.tar.gz" .
+      - detectctl deploy --env staging --mode active --bundle "detections-${BUILDKITE_COMMIT}.tar.gz"
+      # Emits a canary log line through the real log pipeline and waits for the alert.
+      - detectctl canary --env staging --rule PCI-LOG-001 --expect-alert-within 120s
+
+  - block: ":lock: Promote to production"
+    key: prod-gate
+    branches: main
+    depends_on: staging
+    prompt: "Production and PCI changes need an approved Change Request."
+    fields:
+      - text: "Change Request ID"
+        key: change-request
+        required: true
+        format: "CHG[0-9]{7}"
+      - select: "Mode in production"
+        key: prod-mode
+        default: shadow
+        options:
+          - label: "Shadow: record only (new or changed rules)"
+            value: shadow
+          - label: "Active: notify (attach the shadow report to the CR)"
+            value: active
+
+  - label: ":rocket: Production deploy (same bundle)"
+    key: prod
+    branches: main
+    depends_on: prod-gate
+    concurrency: 1
+    concurrency_group: detections/prod
+    commands:
+      - buildkite-agent artifact download "detections-*.tar.gz" .
+      - buildkite-agent artifact download bundle.sha256 .
+      - sha256sum --check bundle.sha256
+      # The CR must be approved and must name this exact bundle digest.
+      - detectctl change verify --id "$$(buildkite-agent meta-data get change-request)" --digest-file bundle.sha256
+      - detectctl deploy --env prod --mode "$$(buildkite-agent meta-data get prod-mode)" --bundle "detections-${BUILDKITE_COMMIT}.tar.gz"
+      - detectctl canary --env prod --rule PCI-LOG-001 --expect-alert-within 120s
+
+# Roll back
+#   Fast: `detectctl mode --rule PCI-LOG-001 --env prod shadow`. The rule keeps
+#         evaluating and recording, and stops notifying. The circuit breaker does
+#         this automatically when a rule exceeds its hourly alert budget.
+#   Full: redeploy the last good bundle from the store. Nothing is rebuilt:
+#         `detectctl deploy --env prod --bundle-version <last good commit>`, run by
+#         the rollback pipeline under a pre-approved standard change.

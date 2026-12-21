@@ -1,0 +1,39 @@
+# PCI-LOG-001 metadata. Loaded and validated by detectlib/metadata.py on import,
+# so a missing owner, runbook or framework mapping fails CI.
+id: PCI-LOG-001
+name: Cardholder data in application logs
+version: 1.0.0
+description: >
+  A log line contains a full PAN (anything beyond first-six/last-four), an
+  over-exposed masked PAN, or a card verification code. Logs sit outside the
+  CDE's encryption boundary and are copied widely, so one leaking log
+  statement turns the whole log pipeline into cardholder-data storage.
+severity: High            # typical severity; every alert computes its own
+owner: detection-engineering
+data_source: Application logs (container / serverless stdout) from the central log pipeline
+runbook: https://runbooks.example.internal/detections/PCI-LOG-001
+
+# ATT&CK describes adversary behaviour. This is a hygiene rule: it detects the
+# exposure that makes these techniques pay off. The PCI DSS mapping is the direct one.
+mitre_attack:
+  - tactic: TA0007 Discovery
+    technique: T1654
+    name: Log Enumeration
+  - tactic: TA0009 Collection
+    technique: T1213
+    name: Data from Information Repositories
+
+compliance:
+  - PCI DSS v4.0.1 Req 3.3.1 - SAD is not retained after authorization
+  - PCI DSS v4.0.1 Req 3.4.1 - PAN is masked when displayed
+  - PCI DSS v4.0.1 Req 3.5.1 - PAN is unreadable anywhere it is stored
+  - PCI DSS v4.0.1 Req 6.5.5 - live PANs are not used in pre-production
+
+dedup_window_minutes: 60
+routing: pci              # profile in config/routing.yml
+
+# The first three things the responder does. Shown as "Do now" in every alert.
+response_steps:
+  - stop the log statement (component and field above)
+  - purge the affected log indices and archives
+  - scope by distinct cards and tell the PCI lead

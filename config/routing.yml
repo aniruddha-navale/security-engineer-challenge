@@ -1,0 +1,15 @@
+# Who gets told, by severity. Rules pick a profile with `routing:` in rule.yml.
+# Only Critical pages a human. Placeholder channel names.
+
+# Shadow-mode alerts are recorded here and never reach a person.
+shadow_routes: ["log:detections-shadow"]
+
+profiles:
+  pci:
+    routes:
+      Critical: ["pagerduty:security-oncall", "slack:#sec-incidents-pci"]
+      High: ["slack:#sec-alerts-pci", "ticket:security"]
+      Medium: ["ticket:owning-team"]
+      Low: ["digest:owning-team-weekly"]
+    # At this severity and above, also post to the owning team's channel.
+    notify_owner_from: High

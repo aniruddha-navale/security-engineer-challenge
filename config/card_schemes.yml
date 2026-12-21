@@ -1,0 +1,28 @@
+# Card scheme IIN (BIN) prefix ranges and valid PAN lengths.
+# Owner: payments (see CODEOWNERS). Reviewed against the payments team's BIN table.
+# prefixes: inclusive [low, high] ranges; both ends must have the same number of digits.
+schemes:
+  - brand: visa
+    prefixes: [[4, 4]]
+    lengths: [13, 16, 19]
+  - brand: mastercard
+    prefixes: [[51, 55], [2221, 2720]]
+    lengths: [16]
+  - brand: amex
+    prefixes: [[34, 34], [37, 37]]
+    lengths: [15]
+  - brand: discover
+    prefixes: [[6011, 6011], [644, 649], [65, 65]]
+    lengths: [16, 17, 18, 19]
+  - brand: jcb
+    prefixes: [[3528, 3589]]
+    lengths: [16, 17, 18, 19]
+  - brand: diners
+    prefixes: [[300, 305], [36, 36], [38, 39]]
+    lengths: [14, 16, 17, 18, 19]
+  - brand: unionpay
+    prefixes: [[62, 62]]
+    lengths: [16, 17, 18, 19]
+  - brand: maestro
+    prefixes: [[5018, 5018], [5020, 5020], [5038, 5038], [5893, 5893], [6304, 6304], [6759, 6759], [6761, 6763]]
+    lengths: [13, 14, 15, 16, 17, 18, 19]

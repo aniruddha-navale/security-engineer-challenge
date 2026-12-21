@@ -1,0 +1,23 @@
+[project]
+name = "security-engineer-challenge"
+version = "1.0.0"
+description = "Detection as code: rules, shared library, config and tests"
+requires-python = ">=3.10"
+dependencies = ["pyyaml==6.0.3"]  # pinned: build once, promote the same thing
+
+[tool.pytest.ini_options]
+# Tests live next to the code they test: detectlib/tests, rules/**/tests, tests/ (repo-wide).
+testpaths = ["detectlib", "rules", "tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "RUF"]
+ignore = ["RUF001", "RUF003"]  # the bullet mask character and non-ASCII digit fixtures are deliberate
+
+[tool.ruff.lint.isort]
+known-first-party = ["detectlib", "rules", "tools"]

@@ -1,0 +1,4 @@
+# Service -> owning team channel. Stand-in for the service catalogue.
+default_channel: "#sec-detections-triage"
+services:
+  checkout-svc: "#team-payments"
